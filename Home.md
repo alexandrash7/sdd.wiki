@@ -3399,3 +3399,188 @@ void main()
 
 
 }
+////////heap////
+#include<stdio.h>
+#include<iostream>
+
+using namespace std;
+
+struct CardAcces{
+
+	int prioritate;
+	char* codIdentificare;
+	int durataValabilitate;
+	float valoareRamasa;
+	char* istoricValidari;
+};
+
+
+CardAcces creareCard(int prioritate,char* cod,int durata,float valoare,char* istoric)
+{
+	CardAcces nou;
+	nou.prioritate=prioritate;
+	nou.codIdentificare=(char*)malloc(sizeof(char)*strlen(cod)+1);
+	strcpy(nou.codIdentificare,cod);
+	nou.durataValabilitate=durata;
+	nou.valoareRamasa=valoare;
+	nou.istoricValidari=(char*)malloc(sizeof(char)*strlen(istoric)+1);
+	strcpy(nou.istoricValidari,istoric);
+	return nou;
+}
+
+void afisareCard(CardAcces* card)
+{
+	if(card)
+	{
+		printf("%d %s %d %f %s\n",card->prioritate,card->codIdentificare,card->durataValabilitate,card->valoareRamasa,card->istoricValidari);
+	}
+}
+
+struct Heap{
+
+	int dimMax;
+	int dimCoada;
+	CardAcces* card;
+};
+
+
+Heap* initializare(int dim)
+{
+	Heap* heap=(Heap*)malloc(sizeof(Heap));
+	heap->card=(CardAcces*)malloc(sizeof(CardAcces)*dim);
+	heap->dimCoada=0;
+	heap->dimMax=dim;
+
+	return heap;
+}
+
+Heap* redimensionare(Heap* heap)
+{
+	Heap* nou=(Heap*)malloc(sizeof(Heap));
+	heap->card=(CardAcces*)malloc(sizeof(CardAcces)*heap->dimMax*2);
+
+	for(int i=0; i < heap->dimMax; i++)
+	{
+		nou->card[i]=heap->card[i];
+	}
+	nou->dimMax=heap->dimMax*2;
+	nou->dimCoada=heap->dimCoada;
+	delete[] heap->card;
+
+	return nou;
+
+}
+
+int pozParinte(int index)
+{
+	return (index - 1)/2;
+}
+
+int fiuStanga(int i)
+{
+	return 2*i+1;
+}
+
+int fiuDreapta(int i)
+{
+	return 2*i+2;
+}
+
+Heap* inserareHeap(Heap* heap, CardAcces info)
+{
+	//verificare spatiu disponibil
+	if (heap->dimMax == heap->dimCoada)
+		heap = redimensionare(heap);
+	//inserare card nou
+	heap->card[heap->dimCoada] = info;
+	heap->dimCoada++;
+
+	//determinam pozitia corecta pt card
+	int j = heap->dimCoada - 1;//ajung la pozitia unde am inserat cartea
+	while (true)
+	{
+		if (j == 0)
+			break;//e numai cartea introdusa in heap
+		int i = pozParinte(j);//calculez pozitia pe care se gaseste parintele cartii introduse
+		if (heap->card[j].prioritate > heap->card[i].prioritate)//cardul are prio  mai mare decat parintele
+		{
+			CardAcces temp = heap->card[j];
+			heap->card[j] = heap->card[i];
+			heap->card[i] = temp;
+			j = i;
+		}
+		else break;
+	}
+	return heap;
+}
+
+void afisareHeap(Heap* heap)
+{
+	for(int i=0; i < heap->dimCoada; i++)
+	{
+		printf("%d %s %d %f %s\n",heap->card[i].prioritate,heap->card[i].codIdentificare,heap->card[i].durataValabilitate,heap->card[i].valoareRamasa,heap->card[i].istoricValidari);
+	}
+}
+
+//sub 4
+
+void valoareTranzactii(Heap* heap,char* cod)
+{
+	int suma=0;
+	for(int i=0; i < heap->dimCoada; i++)
+	{
+		if(strcmp(heap->card[i].codIdentificare,cod) == 0)
+		{
+			suma = suma + heap->card[i].valoareRamasa;
+		}
+	}
+	printf("Suma este: %d\n",suma);
+}
+
+// sub 6
+
+void scadenta(Heap* heap, int numarZile)
+{
+	for(int i=0; i < heap->dimCoada; i++)
+	{
+		if(heap->card[i].durataValabilitate < numarZile)
+		{
+			printf("%s %d\n",heap->card[i].codIdentificare,heap->card[i].durataValabilitate);
+		}
+	}
+}
+
+void main()
+{
+	Heap* heap=initializare(30);
+	CardAcces card;
+
+	int prioritate=0;
+	char cod[30];
+	int durata=0;
+	float valoare=0;
+	char istoric[30];
+
+	FILE* f=fopen("Fisier.txt","r");
+
+	if(f)
+	{
+		fscanf(f,"%d",&prioritate);
+
+		while(!feof(f))
+		{
+			fscanf(f,"%s",cod);
+			fscanf(f,"%d",&durata);
+			fscanf(f,"%f",&valoare);
+			fscanf(f,"%s",istoric);
+
+			card=creareCard(prioritate,cod,durata,valoare,istoric);
+			heap=inserareHeap(heap,card);
+
+			fscanf(f,"%d",&prioritate);
+		}
+		afisareHeap(heap);
+		valoareTranzactii(heap,"43");
+		scadenta(heap,20);
+	}
+}
